@@ -1,0 +1,10 @@
+Emphasize this dashboard for UX and Design teams.
+
+Adjustments:
+- Add more descriptive labels on interaction patterns
+- Highlight UI components with high friction (forms, filters, CTAs)
+- Include suggested design experiments with clear hypotheses
+- Use slightly more explanatory text per section, but keep it scannable
+
+Do not remove cards, layout, or sections.
+Do not output narrative-only text.

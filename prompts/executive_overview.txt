@@ -1,0 +1,9 @@
+Optimize this dashboard for executive consumption.
+
+Adjustments:
+- Reduce text density
+- Emphasize trends, deltas, and prioritization
+- Focus on “where risk is increasing” vs detailed mechanics
+- Keep language high-level and outcome-oriented
+
+Do not change layout or remove UI sections.

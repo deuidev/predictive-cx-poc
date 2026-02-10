@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Predictive CX Dashboard — Concept (POC)</title>
+  <style>
+    :root{
+      --bg:#f7f8fb;
+      --surface:#ffffff;
+      --text:#0f172a;
+      --muted:#475569;
+      --muted2:#64748b;
+      --border:#e6e8ef;
+      --shadow: 0 1px 2px rgba(16,24,40,.04);
+      --accent:#1f3a8a;      /* deep blue */
+      --accent2:#0ea5e9;     /* subtle highlight */
+      --warn:#b45309;        /* amber-brown */
+      --risk:#991b1b;        /* deep red */
+      --ok:#065f46;          /* green */
+      --radius:14px;
+      --sidebar: 240px;
+      --gap: 18px;
+
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+
+    *{ box-sizing:border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family:var(--font);
+      color:var(--text);
+      background:var(--bg);
+      line-height:1.35;
+      letter-spacing:.1px;
+    }
+
+    /* App shell */
+    .app{
+      display:grid;
+      grid-template-columns: var(--sidebar) 1fr;
+      min-height:100vh;
+    }
+
+    /* Sidebar */
+    .sidebar{
+      background:var(--surface);
+      border-right:1px solid var(--border);
+      padding:22px 16px;
+      position:sticky;
+      top:0;
+      height:100vh;
+    }
+    .brand{
+      padding:6px 10px 14px 10px;
+      border-bottom:1px solid var(--border);
+      margin-bottom:14px;
+    }
+    .brand h1{
+      margin:0;
+      font-size:14px;
+      font-weight:700;
+      color:var(--text);
+      letter-spacing:.2px;
+    }
+    .brand .sub{
+      margin-top:6px;
+      font-size:12px;
+      color:var(--muted2);
+    }
+    nav{
+      margin-top:12px;
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .nav-item{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:10px 10px;
+      border-radius:10px;
+      text-decoration:none;
+      color:var(--muted);
+      border:1px solid transparent;
+      cursor:pointer;
+      user-select:none;
+    }
+    .nav-item:hover{
+      background:#fbfcff;
+      border-color:var(--border);
+      color:var(--text);
+    }
+    .nav-item.active{
+      background:#f2f6ff;
+      border-color:#dbe6ff;
+      color:var(--accent);
+    }
+    .pill{
+      font-size:11px;
+      padding:3px 8px;
+      border-radius:999px;
+      background:#f1f5f9;
+      color:var(--muted2);
+      border:1px solid var(--border);
+    }
+
+    /* Main content */
+    .main{
+      padding:26px 28px 20px 28px;
+      max-width: 1320px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:18px;
+      margin-bottom:18px;
+    }
+    .title{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .title h2{
+      margin:0;
+      font-size:22px;
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+    .title p{
+      margin:0;
+      color:var(--muted);
+      font-size:13px;
+      max-width: 70ch;
+    }
+
+    .context{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+      align-items:flex-start;
+    }
+    .chip{
+      background:var(--surface);
+      border:1px solid var(--border);
+      box-shadow: var(--shadow);
+      border-radius:999px;
+      padding:8px 10px;
+      font-size:12px;
+      color:var(--muted);
+      white-space:nowrap;
+    }
+    .chip b{ color:var(--text); font-weight:700; }
+
+    /* Grid layout (12-col look) */
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: var(--gap);
+    }
+
+    .card{
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:16px 16px;
+      min-height: 90px;
+    }
+    .card-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:10px;
+    }
+    .label{
+      font-size:12px;
+      color:var(--muted2);
+      text-transform:uppercase;
+      letter-spacing:.12em;
+    }
+    .badge{
+      font-size:11px;
+      padding:4px 8px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      color:var(--muted2);
+      background:#fafbff;
+      white-space:nowrap;
+    }
+    .metric{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .metric .value{
+      font-size:28px;
+      font-weight:850;
+      letter-spacing:.2px;
+    }
+    .metric .sub{
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.25;
+      text-align:right;
+      max-width: 30ch;
+    }
+
+    .panel-title{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:10px;
+    }
+    .panel-title h3{
+      margin:0;
+      font-size:14px;
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+    .panel-title .hint{
+      margin:0;
+      font-size:12px;
+      color:var(--muted2);
+      max-width: 52ch;
+      text-align:right;
+    }
+
+    /* Lists */
+    ul.clean{
+      margin:10px 0 0 0;
+      padding:0 0 0 18px;
+      color:var(--text);
+    }
+    ul.clean li{
+      margin:10px 0;
+      color:var(--text);
+    }
+    .li-meta{
+      display:block;
+      margin-top:4px;
+      color:var(--muted);
+      font-size:12px;
+    }
+    .risk-dot{
+      display:inline-block;
+      width:9px;
+      height:9px;
+      border-radius:999px;
+      margin-right:8px;
+      position:relative;
+      top:-1px;
+      background:#cbd5e1;
+    }
+    .risk-high{ background: #dc2626; }
+    .risk-med{ background: #d97706; }
+    .risk-low{ background: #16a34a; }
+
+    /* Table */
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      overflow:hidden;
+      border:1px solid var(--border);
+      border-radius: 12px;
+      background:#fff;
+    }
+    thead th{
+      text-align:left;
+      font-size:12px;
+      color:var(--muted2);
+      text-transform:uppercase;
+      letter-spacing:.12em;
+      padding:12px 12px;
+      border-bottom:1px solid var(--border);
+      background:#fbfcff;
+    }
+    tbody td{
+      padding:12px 12px;
+      border-bottom:1px solid var(--border);
+      font-size:13px;
+      color:var(--text);
+      vertical-align:top;
+    }
+    tbody tr:last-child td{ border-bottom:none; }
+    .risk-tag{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      font-size:12px;
+      border-radius:999px;
+      padding:5px 10px;
+      border:1px solid var(--border);
+      background:#fff;
+      color:var(--muted);
+      white-space:nowrap;
+    }
+
+    /* Bars */
+    .bars{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      margin-top:10px;
+    }
+    .bar-row{
+      display:grid;
+      grid-template-columns: 180px 1fr 110px;
+      gap:10px;
+      align-items:center;
+    }
+    .bar-label{
+      font-size:13px;
+      color:var(--text);
+      font-weight:650;
+    }
+    .bar-track{
+      height:10px;
+      border-radius:999px;
+      background:#eef2ff;
+      border:1px solid #e5e7ff;
+      overflow:hidden;
+    }
+    .bar-fill{
+      height:100%;
+      border-radius:999px;
+      background: linear-gradient(90deg, #1f3a8a, #0ea5e9);
+      width:50%;
+    }
+    .bar-val{
+      text-align:right;
+      font-size:12px;
+      color:var(--muted);
+      white-space:nowrap;
+    }
+
+    /* Recommendations */
+    .recs{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      margin-top:10px;
+    }
+    .rec{
+      border:1px solid var(--border);
+      border-radius: 12px;
+      padding:12px 12px;
+      background:#fff;
+    }
+    .rec .top{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:12px;
+      margin-bottom:6px;
+    }
+    .rec .name{
+      font-weight:800;
+      font-size:13px;
+      letter-spacing:.1px;
+    }
+    .rec .impact{
+      font-size:12px;
+      color:var(--muted);
+      border:1px solid var(--border);
+      padding:4px 8px;
+      border-radius:999px;
+      background:#fbfcff;
+      white-space:nowrap;
+    }
+    .rec .why{
+      font-size:12px;
+      color:var(--muted);
+      margin:0;
+    }
+
+    /* Footer */
+    footer{
+      margin-top:18px;
+      padding-top:14px;
+      border-top:1px solid var(--border);
+      color:var(--muted2);
+      font-size:12px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+
+    /* Section anchors (single page) */
+    section{ scroll-margin-top: 16px; }
+
+    /* Responsive */
+    @media (max-width: 1100px){
+      .app{ grid-template-columns: 76px 1fr; }
+      .sidebar{ padding:18px 10px; }
+      .brand .sub{ display:none; }
+      .brand h1{ font-size:12px; }
+      .nav-item span.label-text{ display:none; }
+      .pill{ display:none; }
+      .main{ padding:22px 16px; }
+      .bar-row{ grid-template-columns: 1fr; }
+      .bar-val{ text-align:left; }
+    }
+    @media (max-width: 860px){
+      .grid{ grid-template-columns: 1fr; }
+      .card{ min-height:auto; }
+    }
+
+    /* Utility col spans (12-col look) */
+    .col-3{ grid-column: span 3; }
+    .col-4{ grid-column: span 4; }
+    .col-6{ grid-column: span 6; }
+    .col-12{ grid-column: span 12; }
+
+    /* Selection focus */
+    .focus-outline:focus-visible{
+      outline: 3px solid rgba(14,165,233,.35);
+      outline-offset: 2px;
+      border-radius: 10px;
+    }
+  </style>
+<style>
+
+/* --- Auto Dashboard Sidebar (injected) --- */
+:root { --sg-sidebar-w: 280px; }
+
+.sgDashNav {
+  position: fixed;
+  top: 0; left: 0;
+  width: var(--sg-sidebar-w);
+  height: 100vh;
+  background: #ffffff;
+  border-right: 1px solid rgba(0,0,0,0.08);
+  padding: 14px 14px 18px;
+  box-sizing: border-box;
+  overflow: auto;
+  z-index: 9999;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+
+.sgDashNav h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  letter-spacing: 0.2px;
+}
+
+.sgDashNav a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sgDashNav .sgDashMeta {
+  font-size: 12px;
+  color: rgba(0,0,0,0.60);
+  margin: 2px 0 12px;
+}
+
+.sgDashNav .sgDashList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.sgDashNav .sgDashList a {
+  display: block;
+  padding: 8px 10px;
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 10px;
+  background: rgba(0,0,0,0.02);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.sgDashNav .sgDashList a:hover {
+  background: rgba(0,0,0,0.05);
+}
+
+.sgDashNav .sgDashList a.sgActive {
+  border-color: rgba(0,0,0,0.18);
+  background: rgba(0,0,0,0.06);
+  font-weight: 600;
+}
+
+.sgDashNav .sgDashActions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.sgDashNav .sgDashBtn {
+  flex: 1;
+  font-size: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(0,0,0,0.10);
+  background: white;
+  cursor: pointer;
+}
+
+.sgDashNav .sgDashBtn:hover { background: rgba(0,0,0,0.03); }
+
+.sgDashNav .sgDashFoot {
+  margin-top: 14px;
+  font-size: 11px;
+  color: rgba(0,0,0,0.55);
+}
+
+.sgDashBodyShift {
+  margin-left: var(--sg-sidebar-w) !important;
+}
+
+</style>
+</head>
+
+<body>
+  <div class="app">
+    <!-- Sidebar (single-page nav) -->
+    <aside class="sidebar" aria-label="Primary">
+      <div class="brand">
+        <h1>Predictive CX Dashboard</h1>
+        <div class="sub">Concept (POC) • Journey view</div>
+      </div>
+
+      <nav>
+        <a class="nav-item active focus-outline" href="#overview" data-nav="overview">
+          <span class="label-text">Overview</span>
+          <span class="pill">POC</span>
+        </a>
+        <a class="nav-item focus-outline" href="#journey" data-nav="journey">
+          <span class="label-text">Journey</span>
+          <span class="pill">1</span>
+        </a>
+        <a class="nav-item focus-outline" href="#signals" data-nav="signals">
+          <span class="label-text">Signals</span>
+          <span class="pill">5</span>
+        </a>
+        <a class="nav-item focus-outline" href="#recommendations" data-nav="recommendations">
+          <span class="label-text">Recommendations</span>
+          <span class="pill">4</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="header">
+        <div class="title">
+          <h2>Predictive CX Dashboard — Concept (POC)</h2>
+          <p>
+            Single-journey focus: <b>Checkout / Plan Comparison</b>. Panels highlight
+            where friction patterns concentrate and where drop-off risk is expected to rise if patterns persist.
+          </p>
+        </div>
+
+        <div class="context" aria-label="Context chips">
+          <div class="chip"><b>Journey:</b> Checkout / Plan Comparison</div>
+          <div class="chip"><b>Scope:</b> Session-level signals (batch)</div>
+          <div class="chip"><b>All metrics:</b> Sample / POC data</div>
+        </div>
+      </header>
+
+      <!-- TOP ROW: Metrics -->
+      <section id="overview" aria-label="Overview">
+        <div class="grid">
+          <div class="card col-3">
+            <div class="card-header">
+              <div class="label">Sessions analyzed</div>
+              <div class="badge">Sample / POC data</div>
+            </div>
+            <div class="metric">
+              <div class="value" id="mSessions">12,480</div>
+              <div class="sub">Checkout / Plan Comparison sessions in last batch window (sample)</div>
+            </div>
+          </div>
+
+          <div class="card col-3">
+            <div class="card-header">
+              <div class="label">Abandonment risk trend</div>
+              <div class="badge">Sample / POC data</div>
+            </div>
+            <div class="metric">
+              <div class="value" id="mTrend">+7.2%</div>
+              <div class="sub">Projected week-over-week risk increase if patterns continue (sample)</div>
+            </div>
+          </div>
+
+          <div class="card col-3">
+            <div class="card-header">
+              <div class="label">Top friction signal</div>
+              <div class="badge">Sample / POC data</div>
+            </div>
+            <div class="metric">
+              <div class="value" style="font-size:18px;font-weight:850;" id="mTopSignal">Plan details “compare” toggled repeatedly</div>
+              <div class="sub">Behavior suggests uncertainty before committing (sample)</div>
+            </div>
+          </div>
+
+          <div class="card col-3">
+            <div class="card-header">
+              <div class="label">Most impacted step</div>
+              <div class="badge">Sample / POC data</div>
+            </div>
+            <div class="metric">
+              <div class="value" style="font-size:18px;font-weight:850;" id="mImpacted">Plan Comparison → Pricing clarity</div>
+              <div class="sub">Highest predicted contribution to drop-off risk (sample)</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MIDDLE ROW -->
+      <section id="signals" aria-label="Signals" style="margin-top: var(--gap);">
+        <div class="grid">
+          <!-- Left: Friction Forecast -->
+          <div class="card col-6">
+            <div class="panel-title">
+              <h3>Friction Forecast — Checkout / Plan Comparison steps</h3>
+              <p class="hint">Signals prioritized by estimated lift on abandonment risk if unresolved (Sample / POC data).</p>
+            </div>
+
+            <ul class="clean" id="forecastList">
+              <li>
+                <span class="risk-dot risk-high"></span>
+                <b>Plan comparison loop</b> (repeat toggles + back/forward)
+                <span class="li-meta">Risk: high • Where risk rises: Plan Comparison → Checkout start • Sample / POC data</span>
+              </li>
+              <li>
+                <span class="risk-dot risk-high"></span>
+                <b>Pricing ambiguity</b> (scrolling between price + fine print)
+                <span class="li-meta">Risk: high • Where risk rises: Pricing clarity → Confirmation • Sample / POC data</span>
+              </li>
+              <li>
+                <span class="risk-dot risk-med"></span>
+                <b>Promo / discount hunt</b> (search + field focus churn)
+                <span class="li-meta">Risk: medium • Where risk rises: Cart summary → Payment • Sample / POC data</span>
+              </li>
+              <li>
+                <span class="risk-dot risk-med"></span>
+                <b>Form correction bursts</b> (multiple validation errors in sequence)
+                <span class="li-meta">Risk: medium • Where risk rises: Billing details → Payment • Sample / POC data</span>
+              </li>
+              <li>
+                <span class="risk-dot risk-low"></span>
+                <b>Delivery of reassurance</b> (FAQ open before submit)
+                <span class="li-meta">Risk: low • Where risk rises: Review → Place order • Sample / POC data</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Right: Journey Pattern Clusters -->
+          <div class="card col-6" id="journey">
+            <div class="panel-title">
+              <h3>Journey Pattern Clusters — Checkout / Plan Comparison</h3>
+              <p class="hint">Clustered behavior patterns and what the session “looks like” (Sample / POC data).</p>
+            </div>
+
+            <table aria-label="Journey Pattern Clusters table">
+              <thead>
+                <tr>
+                  <th style="width: 30%;">Cluster name</th>
+                  <th style="width: 18%;">Risk level</th>
+                  <th>What it looks like</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>Compare-Loop Deciders</b></td>
+                  <td>
+                    <span class="risk-tag"><span class="risk-dot risk-high"></span>High</span>
+                    <div style="margin-top:6px;font-size:11px;color:var(--muted2);">Sample / POC data</div>
+                  </td>
+                  <td>Repeated plan toggles and spec expansion, followed by hesitation at checkout entry.</td>
+                </tr>
+                <tr>
+                  <td><b>Price-Check Switchers</b></td>
+                  <td>
+                    <span class="risk-tag"><span class="risk-dot risk-high"></span>High</span>
+                    <div style="margin-top:6px;font-size:11px;color:var(--muted2);">Sample / POC data</div>
+                  </td>
+                  <td>Frequent scroll between price, taxes/fees, and terms before abandoning at review.</td>
+                </tr>
+                <tr>
+                  <td><b>Promo Seekers</b></td>
+                  <td>
+                    <span class="risk-tag"><span class="risk-dot risk-med"></span>Medium</span>
+                    <div style="margin-top:6px;font-size:11px;color:var(--muted2);">Sample / POC data</div>
+                  </td>
+                  <td>Search/help interaction spikes and repeated promo field focus with no successful apply.</td>
+                </tr>
+                <tr>
+                  <td><b>Fast-Path Purchasers</b></td>
+                  <td>
+                    <span class="risk-tag"><span class="risk-dot risk-low"></span>Low</span>
+                    <div style="margin-top:6px;font-size:11px;color:var(--muted2);">Sample / POC data</div>
+                  </td>
+                  <td>Minimal reversals, clean form completion, and steady progression through payment.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTTOM ROW -->
+      <section id="recommendations" aria-label="Recommendations" style="margin-top: var(--gap);">
+        <div class="grid">
+          <!-- Left: Predicted Impact by UX Area -->
+          <div class="card col-6">
+            <div class="panel-title">
+              <h3>Predicted Impact by UX Area — Checkout / Plan Comparison</h3>
+              <p class="hint">Where remediation is expected to reduce abandonment risk the most (Sample / POC data).</p>
+            </div>
+
+            <div class="bars" aria-label="Impact bars">
+              <div class="bar-row">
+                <div class="bar-label">Pricing clarity & fees</div>
+                <div class="bar-track"><div class="bar-fill" style="width: 62%;"></div></div>
+                <div class="bar-val">62% (Sample / POC data)</div>
+              </div>
+
+              <div class="bar-row">
+                <div class="bar-label">Plan comparison comprehension</div>
+                <div class="bar-track"><div class="bar-fill" style="width: 48%;"></div></div>
+                <div class="bar-val">48% (Sample / POC data)</div>
+              </div>
+
+              <div class="bar-row">
+                <div class="bar-label">Checkout form efficiency</div>
+                <div class="bar-track"><div class="bar-fill" style="width: 31%;"></div></div>
+                <div class="bar-val">31% (Sample / POC data)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: AI-Assisted Recommendations -->
+          <div class="card col-6">
+            <div class="panel-title">
+              <h3>AI-Assisted Recommendations — Checkout / Plan Comparison</h3>
+              <p class="hint">Advisory actions mapped to observed friction patterns (Sample / POC data).</p>
+            </div>
+
+            <div class="recs" aria-label="Recommendation list">
+              <div class="rec">
+                <div class="top">
+                  <div class="name">Make “total cost” unmissable in Plan Comparison and Cart summary</div>
+                  <div class="impact">Expected impact: High (Sample / POC data)</div>
+                </div>
+                <p class="why"><b>Why:</b> Pricing ambiguity signals correlate with repeated fine-print scrolling and increased drop-off at review (Sample / POC data).</p>
+              </div>
+
+              <div class="rec">
+                <div class="top">
+                  <div class="name">Add a “Recommended plan for you” rationale (3 bullets) beside the compare grid</div>
+                  <div class="impact">Expected impact: Medium–High (Sample / POC data)</div>
+                </div>
+                <p class="why"><b>Why:</b> Compare-loop behavior indicates decision paralysis; concise guidance reduces backtracking (Sample / POC data).</p>
+              </div>
+
+              <div class="rec">
+                <div class="top">
+                  <div class="name">Streamline promo code experience (detect invalid/expired + offer alternatives)</div>
+                  <div class="impact">Expected impact: Medium (Sample / POC data)</div>
+                </div>
+                <p class="why"><b>Why:</b> Promo-seeking sessions show input churn; fast feedback prevents detours to search/help (Sample / POC data).</p>
+              </div>
+
+              <div class="rec">
+                <div class="top">
+                  <div class="name">Reduce form correction bursts with inline, field-level validation and examples</div>
+                  <div class="impact">Expected impact: Medium (Sample / POC data)</div>
+                </div>
+                <p class="why"><b>Why:</b> Error clusters often precede payment drop-off; clearer constraints lower retry loops (Sample / POC data).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer aria-label="Footer note">
+        <div>Session-level, batch-based, advisory only. Conceptual view.</div>
+        <div style="color: var(--muted2);">All figures shown are <b>Sample / POC data</b>.</div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // Single-page nav highlighting
+    const navLinks = Array.from(document.querySelectorAll('[data-nav]'));
+    const sections = [
+      document.querySelector('#overview'),
+      document.querySelector('#journey'),
+      document.querySelector('#signals'),
+      document.querySelector('#recommendations')
+    ];
+
+    const setActive = (id) => {
+      navLinks.forEach(a => a.classList.toggle('active', a.dataset.nav === id));
+    };
+
+    const sectionIdFor = (el) => {
+      if (!el) return 'overview';
+      if (el.id === 'overview') return 'overview';
+      if (el.id === 'journey') return 'journey';
+      if (el.id === 'signals') return 'signals';
+      if (el.id === 'recommendations') return 'recommendations';
+      return 'overview';
+    };
+
+    const io = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter(e => e.isIntersecting)
+        .sort((a,b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (visible) setActive(sectionIdFor(visible.target));
+    }, { root: null, threshold: [0.22, 0.35, 0.5, 0.7] });
+
+    sections.forEach(s => s && io.observe(s));
+
+    // Smooth scroll for nav (still one page)
+    navLinks.forEach(a => {
+      a.addEventListener('click', (e) => {
+        const href = a.getAttribute('href');
+        if (!href || !href.startsWith('#')) return;
+        const target = document.querySelector(href);
+        if (!target) return;
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        history.replaceState(null, '', href);
+      });
+    });
+
+    // Ensure all metric numbers are explicitly labeled as sample/POC already;
+    // (No proprietary data; values are static placeholders.)
+  </script>
+<script>
+
+(function () {
+  const MANIFEST = "./manifest.json";
+  const current = (location.pathname.split("/").pop() || "").toLowerCase();
+
+  function el(tag, attrs, children) {
+    const n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(k => n.setAttribute(k, attrs[k]));
+    (children || []).forEach(c => n.appendChild(typeof c === "string" ? document.createTextNode(c) : c));
+    return n;
+  }
+
+  function injectSidebar(items) {
+    // shift the existing page so it doesn't sit under the fixed nav
+    document.documentElement.classList.add("sgDashBodyShift");
+    document.body.classList.add("sgDashBodyShift");
+
+    const nav = el("aside", { class: "sgDashNav" });
+
+    const title = el("h3", null, ["Dashboards (POC)"]);
+    const meta = el("div", { class: "sgDashMeta" }, ["Auto-generated links • GitHub Pages friendly"]);
+
+    const actions = el("div", { class: "sgDashActions" }, [
+      el("a", { class: "sgDashBtn", href: "./index.html" }, ["Index"]),
+      el("button", { class: "sgDashBtn", type: "button" }, ["Refresh"])
+    ]);
+
+    actions.querySelector("button").addEventListener("click", () => location.reload());
+
+    const list = el("ul", { class: "sgDashList" });
+
+    items.forEach(it => {
+      const a = el("a", { href: it.file }, [it.label]);
+      if (it.file.toLowerCase() === current) a.classList.add("sgActive");
+      const li = el("li", null, [a]);
+      list.appendChild(li);
+    });
+
+    const foot = el("div", { class: "sgDashFoot" }, [
+      "Tip: commit the outputs/ folder to GitHub, then enable Pages."
+    ]);
+
+    nav.appendChild(title);
+    nav.appendChild(meta);
+    nav.appendChild(actions);
+    nav.appendChild(list);
+    nav.appendChild(foot);
+
+    document.body.insertBefore(nav, document.body.firstChild);
+  }
+
+  fetch(MANIFEST, { cache: "no-store" })
+    .then(r => r.json())
+    .then(data => {
+      const items = Array.isArray(data.items) ? data.items : [];
+      injectSidebar(items);
+    })
+    .catch(() => {
+      // Fail silent: don't break dashboards if manifest isn't there yet
+    });
+})();
+
+</script>
+</body>
+</html>
