@@ -129,6 +129,7 @@ def build_input(prompt: str, style_image_path: Optional[str]) -> list:
 # ----------------------------
 
 SIDEBAR_CSS = """
+/* SG_DASH_INJECTED_STYLE_v1 */
 /* --- Auto Dashboard Sidebar (injected, OVERLAY) --- */
 :root { --sg-sidebar-w: 280px; }
 
@@ -254,6 +255,7 @@ SIDEBAR_CSS = """
 """
 
 SIDEBAR_JS = r"""
+/* SG_DASH_INJECTED_SCRIPT_v1 */
 (function () {
   const MANIFEST = "./manifest.json";
   const current = (location.pathname.split("/").pop() || "").toLowerCase();
@@ -295,6 +297,10 @@ SIDEBAR_JS = r"""
     items.forEach(it => {
       const a = el("a", { href: it.file }, [it.label]);
       if ((it.file || "").toLowerCase() === current) a.classList.add("sgActive");
+
+      // Close drawer immediately on click (so it isn't "in the way" on the next page)
+      a.addEventListener("click", () => closeNav(nav, backdrop));
+
       list.appendChild(el("li", null, [a]));
     });
 
@@ -348,24 +354,68 @@ SIDEBAR_JS = r"""
 
 def inject_sidebar(html: str) -> str:
     """
-    Inject CSS + JS that renders an OVERLAY sidebar with links from outputs/manifest.json.
-    Overlay avoids squeezing dashboards that already have their own left nav.
+    Inject CSS + JS for overlay sidebar using outputs/manifest.json.
+
+    Removes:
+      - any prior injected blocks with our marker
+      - any prior injected blocks with our IDs
+      - any prior injected blocks that contain sgDashNav / manifest.json (legacy)
+    so we never duplicate, while preserving the dashboard's own CSS/JS.
     """
     html = ensure_html_document(html, title="Predictive CX Dashboard — Concept (POC)")
 
-    # If we already injected once, avoid duplicates
-    if "Auto Dashboard Sidebar (injected" in html:
-        return html
+    # 1) Remove by marker (new system)
+    html = re.sub(
+        r"<style[^>]*>[\s\S]*?SG_DASH_INJECTED_STYLE_v1[\s\S]*?</style>\s*",
+        "",
+        html,
+        flags=re.IGNORECASE,
+    )
+    html = re.sub(
+        r"<script[^>]*>[\s\S]*?SG_DASH_INJECTED_SCRIPT_v1[\s\S]*?</script>\s*",
+        "",
+        html,
+        flags=re.IGNORECASE,
+    )
 
-    # Insert CSS near </head>
-    style_tag = f"<style>\n{SIDEBAR_CSS}\n</style>\n"
+    # 2) Remove by ID (some runs injected IDs without marker)
+    html = re.sub(
+        r'<style[^>]*\bid=["\']sgDashInjectedStyle["\'][^>]*>.*?</style>\s*',
+        "",
+        html,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    html = re.sub(
+        r'<script[^>]*\bid=["\']sgDashInjectedScript["\'][^>]*>.*?</script>\s*',
+        "",
+        html,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+
+    # 3) Remove legacy injected blocks WITHOUT id/marker (but sidebar-specific)
+    #    These blocks contain ".sgDashNav" or "manifest.json". This avoids touching dashboard CSS.
+    html = re.sub(
+        r"<style(?![^>]*\bid=)[^>]*>[\s\S]*?\.sgDashNav[\s\S]*?</style>\s*",
+        "",
+        html,
+        flags=re.IGNORECASE,
+    )
+    html = re.sub(
+        r"<script(?![^>]*\bid=)[^>]*>[\s\S]*?manifest\.json[\s\S]*?</script>\s*",
+        "",
+        html,
+        flags=re.IGNORECASE,
+    )
+
+    # Inject fresh blocks (with IDs + marker included in constants)
+    style_tag = f'<style id="sgDashInjectedStyle">\n{SIDEBAR_CSS}\n</style>\n'
+    script_tag = f'<script id="sgDashInjectedScript">\n{SIDEBAR_JS}\n</script>\n'
+
     if re.search(r"</head>", html, flags=re.IGNORECASE):
         html = re.sub(r"</head>", style_tag + "</head>", html, flags=re.IGNORECASE, count=1)
     else:
         html = style_tag + html
 
-    # Insert JS just before </body>
-    script_tag = f"<script>\n{SIDEBAR_JS}\n</script>\n"
     if re.search(r"</body>", html, flags=re.IGNORECASE):
         html = re.sub(r"</body>", script_tag + "</body>", html, flags=re.IGNORECASE, count=1)
     else:
@@ -495,6 +545,7 @@ def pick_prompt_source(base_prompt: str) -> Tuple[str, str]:
     print("Invalid choice. Using default (base prompt).")
     return base_prompt, "base_prompt"
 
+
 def reinject_existing_outputs() -> None:
     outputs_dir = Path.cwd() / "outputs"
     if not outputs_dir.exists():
@@ -504,7 +555,7 @@ def reinject_existing_outputs() -> None:
     updated = 0
     for p in outputs_dir.glob("predictive_cx_dashboard__*.html"):
         html = p.read_text(encoding="utf-8")
-        html = inject_sidebar(html)  # uses the NEW overlay injection
+        html = inject_sidebar(html)  # safely replaces ONLY our injected blocks (by marker)
         p.write_text(html, encoding="utf-8")
         updated += 1
 
@@ -556,6 +607,10 @@ IMPORTANT:
 - Label all numbers as “Sample / POC data”
 - Add a footer note: “Session-level, batch-based, advisory only. Conceptual view.”
 - Do NOT include any proprietary logos.
+- Output MUST be a complete HTML document (doctype, html, head, body).
+- Include ALL CSS in a <style> tag in <head>.
+- Do not link external CSS files.
+- Do not omit styles.
 """.strip()
 
     modifier_prompt, prompt_label = pick_prompt_source(base_prompt)

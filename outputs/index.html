@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Predictive CX Dashboards — Index</title>
   <style>
+/* SG_DASH_INJECTED_STYLE_v1 */
 /* --- Auto Dashboard Sidebar (injected, OVERLAY) --- */
 :root { --sg-sidebar-w: 280px; }
 
@@ -138,6 +139,7 @@
   </main>
 
   <script>
+/* SG_DASH_INJECTED_SCRIPT_v1 */
 (function () {
   const MANIFEST = "./manifest.json";
   const current = (location.pathname.split("/").pop() || "").toLowerCase();
@@ -179,6 +181,10 @@
     items.forEach(it => {
       const a = el("a", { href: it.file }, [it.label]);
       if ((it.file || "").toLowerCase() === current) a.classList.add("sgActive");
+
+      // Close drawer immediately on click (so it isn't "in the way" on the next page)
+      a.addEventListener("click", () => closeNav(nav, backdrop));
+
       list.appendChild(el("li", null, [a]));
     });
 
