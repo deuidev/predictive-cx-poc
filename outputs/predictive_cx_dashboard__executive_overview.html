@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Predictive CX Dashboard — Concept (POC)</title>
+  <style>
+    :root{
+      --bg:#f7f8fb;
+      --panel:#ffffff;
+      --text:#0f172a;         /* slate-900 */
+      --muted:#475569;        /* slate-600 */
+      --muted2:#64748b;       /* slate-500 */
+      --border:#e5e7eb;       /* gray-200 */
+      --shadow: 0 1px 2px rgba(15, 23, 42, .06);
+      --accent:#1f4bd8;       /* enterprise blue */
+      --accent2:#0ea5e9;      /* sky */
+      --good:#16a34a;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --radius:14px;
+      --sidebar: 240px;
+      --container: 1200px;
+    }
+
+    *{ box-sizing:border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--text);
+      background:linear-gradient(180deg, #f7f8fb 0%, #f4f6fb 100%);
+    }
+
+    /* Layout */
+    .app{
+      display:grid;
+      grid-template-columns: var(--sidebar) 1fr;
+      min-height:100vh;
+    }
+
+    /* Sidebar */
+    .sidebar{
+      background: rgba(255,255,255,.65);
+      backdrop-filter: blur(6px);
+      border-right:1px solid var(--border);
+      padding:18px 14px;
+      position:sticky;
+      top:0;
+      height:100vh;
+    }
+    .brand{
+      padding:10px 10px 14px;
+      margin-bottom:14px;
+      border-bottom:1px solid var(--border);
+    }
+    .brand h1{
+      font-size:14px;
+      margin:0;
+      letter-spacing:.2px;
+      font-weight:650;
+    }
+    .brand .sub{
+      margin-top:6px;
+      font-size:12px;
+      color:var(--muted2);
+      line-height:1.3;
+    }
+    nav a{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:10px 10px;
+      margin:4px 0;
+      border-radius:12px;
+      color:var(--muted);
+      text-decoration:none;
+      font-weight:600;
+      font-size:13px;
+    }
+    nav a:hover{ background:#f1f5ff; color:#1e3a8a; }
+    nav a.active{
+      background:#eef2ff;
+      color:#1e3a8a;
+      border:1px solid #e5e7ff;
+    }
+    .dot{
+      width:9px;
+      height:9px;
+      border-radius:999px;
+      background: #cbd5e1;
+      flex:0 0 auto;
+    }
+    a.active .dot{ background: var(--accent); }
+
+    /* Main */
+    main{
+      padding:26px 26px 18px;
+    }
+    .container{
+      max-width: var(--container);
+      margin: 0 auto;
+    }
+
+    header{
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:18px;
+      margin-bottom:18px;
+    }
+    header .title{
+      min-width: 360px;
+    }
+    header h2{
+      font-size:22px;
+      margin:0;
+      letter-spacing:.2px;
+      font-weight:760;
+    }
+    header p{
+      margin:8px 0 0;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.45;
+      max-width: 740px;
+    }
+
+    .filters{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    .pill{
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.75);
+      padding:8px 10px;
+      border-radius:999px;
+      font-size:12px;
+      color:var(--muted);
+      box-shadow: var(--shadow);
+      white-space:nowrap;
+    }
+
+    /* 12-col grid feel */
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap:14px;
+    }
+
+    .card, .panel{
+      background: var(--panel);
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    /* Top metric cards */
+    .metric{
+      padding:16px 16px 14px;
+      min-height: 108px;
+    }
+    .metric .kicker{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      color:var(--muted2);
+      font-size:12px;
+      font-weight:650;
+      letter-spacing:.2px;
+      margin-bottom:10px;
+      text-transform:uppercase;
+    }
+    .badge{
+      font-size:11px;
+      padding:4px 8px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      color:var(--muted2);
+      background:#fff;
+    }
+    .metric .value{
+      font-size:26px;
+      font-weight:800;
+      letter-spacing:-.3px;
+      margin:0;
+    }
+    .metric .meta{
+      margin-top:8px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      color:var(--muted);
+      font-size:12px;
+    }
+    .delta{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      font-weight:750;
+      font-size:12px;
+      padding:4px 8px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background:#fff;
+      white-space:nowrap;
+    }
+    .delta.up{ color:#991b1b; border-color:#fee2e2; background:#fff5f5; }
+    .delta.down{ color:#14532d; border-color:#dcfce7; background:#f0fdf4; }
+    .delta.flat{ color:#0f172a; border-color:#e2e8f0; background:#f8fafc; }
+
+    /* Panels */
+    .panel{
+      padding:16px 16px 14px;
+    }
+    .panel h3{
+      margin:0 0 10px;
+      font-size:15px;
+      font-weight:780;
+      letter-spacing:.2px;
+    }
+    .panel .subline{
+      margin:0 0 12px;
+      color:var(--muted);
+      font-size:12.5px;
+      line-height:1.45;
+    }
+
+    /* Friction Forecast bullets */
+    ul.signals{
+      margin:10px 0 0;
+      padding:0;
+      list-style:none;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .signal{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      padding:10px 10px;
+      border:1px solid var(--border);
+      border-radius:12px;
+      background: #fff;
+    }
+    .signal .left{
+      min-width:0;
+    }
+    .signal .name{
+      font-weight:720;
+      font-size:13px;
+      margin:0;
+    }
+    .signal .desc{
+      margin:6px 0 0;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.4;
+    }
+    .prio{
+      flex: 0 0 auto;
+      font-size:11px;
+      font-weight:800;
+      letter-spacing:.2px;
+      padding:6px 8px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      white-space:nowrap;
+    }
+    .prio.high{ color:#7f1d1d; border-color:#fecaca; background:#fff1f2; }
+    .prio.med{ color:#7c2d12; border-color:#fed7aa; background:#fff7ed; }
+    .prio.low{ color:#0f172a; border-color:#e2e8f0; background:#f8fafc; }
+
+    /* Cluster table */
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      overflow:hidden;
+      border:1px solid var(--border);
+      border-radius:12px;
+      background:#fff;
+    }
+    thead th{
+      text-align:left;
+      font-size:11px;
+      color:var(--muted2);
+      text-transform:uppercase;
+      letter-spacing:.2px;
+      padding:10px 10px;
+      border-bottom:1px solid var(--border);
+      background:#fafbff;
+    }
+    tbody td{
+      padding:10px 10px;
+      border-bottom:1px solid var(--border);
+      font-size:12.5px;
+      color:var(--text);
+      vertical-align:top;
+      line-height:1.35;
+    }
+    tbody tr:last-child td{ border-bottom:none; }
+    .risk{
+      font-weight:800;
+      font-size:11px;
+      padding:5px 8px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      display:inline-block;
+      white-space:nowrap;
+    }
+    .risk.high{ color:#7f1d1d; border-color:#fecaca; background:#fff1f2; }
+    .risk.med{ color:#7c2d12; border-color:#fed7aa; background:#fff7ed; }
+    .risk.low{ color:#14532d; border-color:#dcfce7; background:#f0fdf4; }
+
+    /* Horizontal bars */
+    .bars{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-top:10px;
+    }
+    .barRow{
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:10px 10px;
+      background:#fff;
+    }
+    .barTop{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:8px;
+    }
+    .barTop .label{
+      font-weight:720;
+      font-size:13px;
+    }
+    .barTop .pct{
+      font-size:12px;
+      color:var(--muted);
+      white-space:nowrap;
+      font-weight:700;
+    }
+    .track{
+      height:10px;
+      border-radius:999px;
+      background:#f1f5f9;
+      border:1px solid #e2e8f0;
+      overflow:hidden;
+    }
+    .fill{
+      height:100%;
+      border-radius:999px;
+      background: linear-gradient(90deg, rgba(31,75,216,.9), rgba(14,165,233,.9));
+      width: 0%;
+      transition: width 900ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    /* Recommendations */
+    .recs{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-top:10px;
+    }
+    .rec{
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:10px 10px;
+      background:#fff;
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap:10px 12px;
+      align-items:start;
+    }
+    .rec .title{
+      margin:0;
+      font-weight:780;
+      font-size:13px;
+      line-height:1.25;
+    }
+    .rec .why{
+      margin:6px 0 0;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.4;
+    }
+    .impact{
+      justify-self:end;
+      text-align:right;
+      min-width: 160px;
+    }
+    .impact .tag{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:6px 8px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      font-size:11px;
+      font-weight:850;
+      letter-spacing:.2px;
+      background:#f8fafc;
+      color:#0f172a;
+      white-space:nowrap;
+    }
+    .impact .tag.high{ background:#eef2ff; border-color:#dbeafe; color:#1e3a8a; }
+    .impact .small{
+      margin-top:6px;
+      font-size:11.5px;
+      color:var(--muted2);
+      white-space:nowrap;
+    }
+
+    /* Placement */
+    #overview { scroll-margin-top: 14px; }
+    #journey, #signals, #recommendations { scroll-margin-top: 14px; }
+
+    /* Grid spans */
+    .span-3{ grid-column: span 3; }
+    .span-6{ grid-column: span 6; }
+
+    /* Footer */
+    footer{
+      margin-top:14px;
+      padding:14px 2px 8px;
+      color:var(--muted2);
+      font-size:12px;
+    }
+    .footnote{
+      border-top:1px solid var(--border);
+      padding-top:12px;
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+
+    /* Responsive */
+    @media (max-width: 1080px){
+      .span-3{ grid-column: span 6; }
+      .span-6{ grid-column: span 12; }
+      .impact{ min-width: 140px; }
+    }
+    @media (max-width: 860px){
+      .app{ grid-template-columns: 1fr; }
+      .sidebar{
+        position:relative;
+        height:auto;
+        border-right:none;
+        border-bottom:1px solid var(--border);
+      }
+      .filters{ justify-content:flex-start; }
+      header{ flex-direction:column; align-items:flex-start; }
+    }
+    @media (max-width: 520px){
+      .span-3{ grid-column: span 12; }
+      .rec{ grid-template-columns: 1fr; }
+      .impact{ justify-self:start; text-align:left; min-width:unset; }
+    }
+  </style>
+<style>
+
+/* --- Auto Dashboard Sidebar (injected) --- */
+:root { --sg-sidebar-w: 280px; }
+
+.sgDashNav {
+  position: fixed;
+  top: 0; left: 0;
+  width: var(--sg-sidebar-w);
+  height: 100vh;
+  background: #ffffff;
+  border-right: 1px solid rgba(0,0,0,0.08);
+  padding: 14px 14px 18px;
+  box-sizing: border-box;
+  overflow: auto;
+  z-index: 9999;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+
+.sgDashNav h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  letter-spacing: 0.2px;
+}
+
+.sgDashNav a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sgDashNav .sgDashMeta {
+  font-size: 12px;
+  color: rgba(0,0,0,0.60);
+  margin: 2px 0 12px;
+}
+
+.sgDashNav .sgDashList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.sgDashNav .sgDashList a {
+  display: block;
+  padding: 8px 10px;
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 10px;
+  background: rgba(0,0,0,0.02);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.sgDashNav .sgDashList a:hover {
+  background: rgba(0,0,0,0.05);
+}
+
+.sgDashNav .sgDashList a.sgActive {
+  border-color: rgba(0,0,0,0.18);
+  background: rgba(0,0,0,0.06);
+  font-weight: 600;
+}
+
+.sgDashNav .sgDashActions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.sgDashNav .sgDashBtn {
+  flex: 1;
+  font-size: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(0,0,0,0.10);
+  background: white;
+  cursor: pointer;
+}
+
+.sgDashNav .sgDashBtn:hover { background: rgba(0,0,0,0.03); }
+
+.sgDashNav .sgDashFoot {
+  margin-top: 14px;
+  font-size: 11px;
+  color: rgba(0,0,0,0.55);
+}
+
+.sgDashBodyShift {
+  margin-left: var(--sg-sidebar-w) !important;
+}
+
+</style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>Predictive CX Dashboard</h1>
+        <div class="sub">Concept (POC) — executive view<br/>All metrics: Sample / POC data</div>
+      </div>
+      <nav>
+        <a class="active" href="#overview" data-nav="overview"><span class="dot"></span>Overview</a>
+        <a href="#journey" data-nav="journey"><span class="dot"></span>Journey</a>
+        <a href="#signals" data-nav="signals"><span class="dot"></span>Signals</a>
+        <a href="#recommendations" data-nav="recommendations"><span class="dot"></span>Recommendations</a>
+      </nav>
+      <div style="margin-top:14px; padding:10px; border:1px solid var(--border); border-radius:12px; background:#fff;">
+        <div style="font-size:11px; color:var(--muted2); text-transform:uppercase; letter-spacing:.2px; font-weight:800;">Focus</div>
+        <div style="margin-top:6px; font-size:12.5px; color:var(--muted); line-height:1.4;">
+          Prioritize areas where risk is increasing and outcomes are most affected.
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="container">
+        <header id="overview">
+          <div class="title">
+            <h2>Predictive CX Dashboard — Concept (POC)</h2>
+            <p>
+              A high-level, advisory snapshot of where abandonment risk is trending upward, what is most likely driving it, and where to act first.
+              <span style="color:var(--muted2); font-weight:650;">(All values: Sample / POC data.)</span>
+            </p>
+          </div>
+          <div class="filters" aria-label="context chips">
+            <div class="pill">Time window: Last 7 days (Sample / POC data)</div>
+            <div class="pill">Channel: Web (Sample / POC data)</div>
+            <div class="pill">Model refresh: Nightly batch (Sample / POC data)</div>
+          </div>
+        </header>
+
+        <!-- TOP ROW: 4 metric cards -->
+        <section class="grid" aria-label="Top metrics">
+          <div class="card metric span-3">
+            <div class="kicker">
+              <span>Sessions analyzed</span>
+              <span class="badge">Sample / POC data</span>
+            </div>
+            <p class="value">128,400</p>
+            <div class="meta">
+              <span>Coverage: 92% tracked</span>
+              <span class="delta flat">≈ steady</span>
+            </div>
+          </div>
+
+          <div class="card metric span-3">
+            <div class="kicker">
+              <span>Abandonment risk trend</span>
+              <span class="badge">Sample / POC data</span>
+            </div>
+            <p class="value">↑ 6.2%</p>
+            <div class="meta">
+              <span>vs prior week</span>
+              <span class="delta up">+1.1 pp</span>
+            </div>
+          </div>
+
+          <div class="card metric span-3">
+            <div class="kicker">
+              <span>Top friction signal</span>
+              <span class="badge">Sample / POC data</span>
+            </div>
+            <p class="value">Form rework</p>
+            <div class="meta">
+              <span>High risk concentration</span>
+              <span class="delta up">rising</span>
+            </div>
+          </div>
+
+          <div class="card metric span-3">
+            <div class="kicker">
+              <span>Most impacted step</span>
+              <span class="badge">Sample / POC data</span>
+            </div>
+            <p class="value">Payment</p>
+            <div class="meta">
+              <span>Largest uplift opportunity</span>
+              <span class="delta up">priority</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- MIDDLE ROW: 2 panels -->
+        <section class="grid" style="margin-top:14px;" aria-label="Middle row">
+          <div class="panel span-6" id="signals">
+            <h3>Friction Forecast</h3>
+            <p class="subline">
+              Signals most associated with rising abandonment risk. Focus is on what’s increasing now (Sample / POC data).
+            </p>
+
+            <ul class="signals">
+              <li class="signal">
+                <div class="left">
+                  <p class="name">Repeated validation errors</p>
+                  <p class="desc">Higher error loops correlate with elevated drop-off in the next step.</p>
+                </div>
+                <span class="prio high">High • increasing</span>
+              </li>
+              <li class="signal">
+                <div class="left">
+                  <p class="name">Page latency spikes</p>
+                  <p class="desc">Slowdowns cluster around key moments and raise exit probability.</p>
+                </div>
+                <span class="prio high">High • increasing</span>
+              </li>
+              <li class="signal">
+                <div class="left">
+                  <p class="name">Promo/discount confusion</p>
+                  <p class="desc">Unclear outcomes after applying codes increases hesitation.</p>
+                </div>
+                <span class="prio med">Medium • rising</span>
+              </li>
+              <li class="signal">
+                <div class="left">
+                  <p class="name">Identity verification retries</p>
+                  <p class="desc">Retry patterns indicate friction that compounds late-journey.</p>
+                </div>
+                <span class="prio med">Medium</span>
+              </li>
+              <li class="signal">
+                <div class="left">
+                  <p class="name">Help-seeking behavior</p>
+                  <p class="desc">Sessions opening help content often stall and abandon.</p>
+                </div>
+                <span class="prio low">Low • watch</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="panel span-6" id="journey">
+            <h3>Journey Pattern Clusters</h3>
+            <p class="subline">
+              Common experience patterns, ranked by risk (Sample / POC data).
+            </p>
+
+            <table role="table" aria-label="Journey Pattern Clusters table">
+              <thead>
+                <tr>
+                  <th style="width:30%;">Cluster name</th>
+                  <th style="width:18%;">Risk level</th>
+                  <th>What it looks like</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Late-step stall</strong></td>
+                  <td><span class="risk high">High</span></td>
+                  <td>Users progress smoothly, then pause/retry at payment and abandon.</td>
+                </tr>
+                <tr>
+                  <td><strong>Error loop</strong></td>
+                  <td><span class="risk high">High</span></td>
+                  <td>Multiple form submits with recurring errors, followed by exit.</td>
+                </tr>
+                <tr>
+                  <td><strong>Value-check detour</strong></td>
+                  <td><span class="risk med">Medium</span></td>
+                  <td>Frequent back-and-forth between pricing, cart, and checkout steps.</td>
+                </tr>
+                <tr>
+                  <td><strong>Assisted completion</strong></td>
+                  <td><span class="risk low">Low</span></td>
+                  <td>Help content opens, then the session recovers and completes.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- BOTTOM ROW: 2 panels -->
+        <section class="grid" style="margin-top:14px;" aria-label="Bottom row">
+          <div class="panel span-6">
+            <h3>Predicted Impact by UX Area</h3>
+            <p class="subline">
+              Where improvements are most likely to reduce abandonment risk (Sample / POC data).
+            </p>
+
+            <div class="bars" aria-label="Impact bars">
+              <div class="barRow">
+                <div class="barTop">
+                  <div class="label">Checkout forms</div>
+                  <div class="pct"><span class="pctVal" data-pct="48">48%</span> (Sample / POC data)</div>
+                </div>
+                <div class="track"><div class="fill" data-fill="48"></div></div>
+              </div>
+
+              <div class="barRow">
+                <div class="barTop">
+                  <div class="label">Performance & stability</div>
+                  <div class="pct"><span class="pctVal" data-pct="34">34%</span> (Sample / POC data)</div>
+                </div>
+                <div class="track"><div class="fill" data-fill="34"></div></div>
+              </div>
+
+              <div class="barRow">
+                <div class="barTop">
+                  <div class="label">Pricing clarity</div>
+                  <div class="pct"><span class="pctVal" data-pct="18">18%</span> (Sample / POC data)</div>
+                </div>
+                <div class="track"><div class="fill" data-fill="18"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel span-6" id="recommendations">
+            <h3>AI-Assisted Recommendations</h3>
+            <p class="subline">
+              Action options prioritized by expected business impact (Sample / POC data).
+            </p>
+
+            <div class="recs" aria-label="Recommendations list">
+              <div class="rec">
+                <div>
+                  <p class="title">Reduce payment-step retries (error-proofing)</p>
+                  <p class="why"><strong>Why:</strong> Risk is increasing at the most impacted step; retries are a strong abandonment precursor.</p>
+                </div>
+                <div class="impact">
+                  <div class="tag high">Expected impact: High</div>
+                  <div class="small">Sample / POC data</div>
+                </div>
+              </div>
+
+              <div class="rec">
+                <div>
+                  <p class="title">Tighten form validation + inline guidance</p>
+                  <p class="why"><strong>Why:</strong> “Form rework” is the top friction signal and trending upward week-over-week.</p>
+                </div>
+                <div class="impact">
+                  <div class="tag high">Expected impact: High</div>
+                  <div class="small">Sample / POC data</div>
+                </div>
+              </div>
+
+              <div class="rec">
+                <div>
+                  <p class="title">Address latency spikes on checkout pages</p>
+                  <p class="why"><strong>Why:</strong> Performance volatility aligns with rising risk clusters (late-step stall).</p>
+                </div>
+                <div class="impact">
+                  <div class="tag">Expected impact: Medium</div>
+                  <div class="small">Sample / POC data</div>
+                </div>
+              </div>
+
+              <div class="rec">
+                <div>
+                  <p class="title">Clarify discounts and totals earlier in the flow</p>
+                  <p class="why"><strong>Why:</strong> Reduces “value-check detour” behavior that delays conversion and increases drop-off.</p>
+                </div>
+                <div class="impact">
+                  <div class="tag">Expected impact: Medium</div>
+                  <div class="small">Sample / POC data</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer>
+          <div class="footnote">
+            <div>All metrics shown are <strong>Sample / POC data</strong>.</div>
+            <div>Session-level, batch-based, advisory only. Conceptual view.</div>
+          </div>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Simple active nav + smooth scroll
+    const links = Array.from(document.querySelectorAll('nav a'));
+    const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+
+    function setActive(id){
+      links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+    }
+
+    // Smooth scrolling for same-page nav
+    links.forEach(a => {
+      a.addEventListener('click', (e) => {
+        const href = a.getAttribute('href');
+        if(!href || !href.startsWith('#')) return;
+        const target = document.querySelector(href);
+        if(!target) return;
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        history.replaceState(null, '', href);
+        setActive(href.slice(1));
+      });
+    });
+
+    // Intersection observer to update active section
+    const obs = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter(e => e.isIntersecting)
+        .sort((a,b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if(visible?.target?.id) setActive(visible.target.id);
+    }, { root: null, threshold: [0.15, 0.25, 0.35] });
+
+    sections.forEach(sec => obs.observe(sec));
+
+    // Animate bars once visible
+    const fills = Array.from(document.querySelectorAll('.fill'));
+    const barObs = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if(!e.isIntersecting) return;
+        const el = e.target;
+        const pct = Number(el.getAttribute('data-fill') || 0);
+        el.style.width = Math.max(0, Math.min(100, pct)) + '%';
+        barObs.unobserve(el);
+      });
+    }, { threshold: 0.3 });
+
+    fills.forEach(f => barObs.observe(f));
+  </script>
+<script>
+
+(function () {
+  const MANIFEST = "./manifest.json";
+  const current = (location.pathname.split("/").pop() || "").toLowerCase();
+
+  function el(tag, attrs, children) {
+    const n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(k => n.setAttribute(k, attrs[k]));
+    (children || []).forEach(c => n.appendChild(typeof c === "string" ? document.createTextNode(c) : c));
+    return n;
+  }
+
+  function injectSidebar(items) {
+    // shift the existing page so it doesn't sit under the fixed nav
+    document.documentElement.classList.add("sgDashBodyShift");
+    document.body.classList.add("sgDashBodyShift");
+
+    const nav = el("aside", { class: "sgDashNav" });
+
+    const title = el("h3", null, ["Dashboards (POC)"]);
+    const meta = el("div", { class: "sgDashMeta" }, ["Auto-generated links • GitHub Pages friendly"]);
+
+    const actions = el("div", { class: "sgDashActions" }, [
+      el("a", { class: "sgDashBtn", href: "./index.html" }, ["Index"]),
+      el("button", { class: "sgDashBtn", type: "button" }, ["Refresh"])
+    ]);
+
+    actions.querySelector("button").addEventListener("click", () => location.reload());
+
+    const list = el("ul", { class: "sgDashList" });
+
+    items.forEach(it => {
+      const a = el("a", { href: it.file }, [it.label]);
+      if (it.file.toLowerCase() === current) a.classList.add("sgActive");
+      const li = el("li", null, [a]);
+      list.appendChild(li);
+    });
+
+    const foot = el("div", { class: "sgDashFoot" }, [
+      "Tip: commit the outputs/ folder to GitHub, then enable Pages."
+    ]);
+
+    nav.appendChild(title);
+    nav.appendChild(meta);
+    nav.appendChild(actions);
+    nav.appendChild(list);
+    nav.appendChild(foot);
+
+    document.body.insertBefore(nav, document.body.firstChild);
+  }
+
+  fetch(MANIFEST, { cache: "no-store" })
+    .then(r => r.json())
+    .then(data => {
+      const items = Array.isArray(data.items) ? data.items : [];
+      injectSidebar(items);
+    })
+    .catch(() => {
+      // Fail silent: don't break dashboards if manifest isn't there yet
+    });
+})();
+
+</script>
+</body>
+</html>

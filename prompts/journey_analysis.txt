@@ -1,0 +1,12 @@
+Focus this dashboard on a single customer journey.
+
+Journey context:
+- Checkout / Plan Comparison
+
+Adjustments:
+- Rename sections to reflect journey steps
+- Emphasize journey-level friction patterns
+- Highlight where drop-off risk increases if patterns continue
+
+Do not convert this into narrative text.
+Maintain a visual dashboard layout.
