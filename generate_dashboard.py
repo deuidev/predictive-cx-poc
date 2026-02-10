@@ -1,5 +1,5 @@
-# Predictive CX – GPT-5 Frontend POC (with auto sidebar + GitHub Pages index)
-# --------------------------------------------------------------------------
+# Predictive CX – GPT-5 Frontend POC (with overlay sidebar + GitHub Pages index)
+# ----------------------------------------------------------------------------
 # Conceptual proof of concept demonstrating how prompting AI can generate a
 # Predictive CX dashboard in minutes.
 #
@@ -16,7 +16,7 @@ import base64
 import webbrowser
 from pathlib import Path
 from datetime import datetime
-from typing import Optional, Tuple, List, Dict
+from typing import Optional, Tuple, Dict
 
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -125,11 +125,11 @@ def build_input(prompt: str, style_image_path: Optional[str]) -> list:
 
 
 # ----------------------------
-# Auto Sidebar + Index
+# Overlay Sidebar + Index
 # ----------------------------
 
 SIDEBAR_CSS = """
-/* --- Auto Dashboard Sidebar (injected) --- */
+/* --- Auto Dashboard Sidebar (injected, OVERLAY) --- */
 :root { --sg-sidebar-w: 280px; }
 
 .sgDashNav {
@@ -144,7 +144,14 @@ SIDEBAR_CSS = """
   overflow: auto;
   z-index: 9999;
   font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+
+  /* overlay + hidden by default */
+  transform: translateX(-100%);
+  transition: transform 160ms ease;
+  box-shadow: 8px 0 24px rgba(0,0,0,0.12);
 }
+
+.sgDashNav.sgOpen { transform: translateX(0); }
 
 .sgDashNav h3 {
   margin: 0 0 10px;
@@ -215,8 +222,34 @@ SIDEBAR_CSS = """
   color: rgba(0,0,0,0.55);
 }
 
-.sgDashBodyShift {
-  margin-left: var(--sg-sidebar-w) !important;
+.sgDashFab {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 10000;
+  border: 1px solid rgba(0,0,0,0.12);
+  background: #ffffff;
+  border-radius: 999px;
+  padding: 10px 12px;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+}
+
+.sgDashBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.18);
+  z-index: 9998;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+.sgDashBackdrop.sgOn {
+  opacity: 1;
+  pointer-events: auto;
 }
 """
 
@@ -232,12 +265,20 @@ SIDEBAR_JS = r"""
     return n;
   }
 
-  function injectSidebar(items) {
-    // shift the existing page so it doesn't sit under the fixed nav
-    document.documentElement.classList.add("sgDashBodyShift");
-    document.body.classList.add("sgDashBodyShift");
+  function openNav(nav, backdrop) {
+    nav.classList.add("sgOpen");
+    backdrop.classList.add("sgOn");
+  }
 
-    const nav = el("aside", { class: "sgDashNav" });
+  function closeNav(nav, backdrop) {
+    nav.classList.remove("sgOpen");
+    backdrop.classList.remove("sgOn");
+  }
+
+  function injectSidebar(items) {
+    const nav = el("aside", { class: "sgDashNav", id: "sgDashNav" });
+    const backdrop = el("div", { class: "sgDashBackdrop", id: "sgDashBackdrop" });
+    const fab = el("button", { class: "sgDashFab", type: "button", "aria-controls": "sgDashNav" }, ["☰ Dashboards"]);
 
     const title = el("h3", null, ["Dashboards (POC)"]);
     const meta = el("div", { class: "sgDashMeta" }, ["Auto-generated links • GitHub Pages friendly"]);
@@ -253,22 +294,43 @@ SIDEBAR_JS = r"""
 
     items.forEach(it => {
       const a = el("a", { href: it.file }, [it.label]);
-      if (it.file.toLowerCase() === current) a.classList.add("sgActive");
-      const li = el("li", null, [a]);
-      list.appendChild(li);
+      if ((it.file || "").toLowerCase() === current) a.classList.add("sgActive");
+      list.appendChild(el("li", null, [a]));
     });
 
     const foot = el("div", { class: "sgDashFoot" }, [
       "Tip: commit the outputs/ folder to GitHub, then enable Pages."
     ]);
 
+    // Close button row (optional)
+    const closeRow = el("div", { class: "sgDashActions" }, [
+      el("button", { class: "sgDashBtn", type: "button" }, ["Close"]),
+      el("span", { style: "flex:1" }, [])
+    ]);
+    closeRow.querySelector("button").addEventListener("click", () => closeNav(nav, backdrop));
+
     nav.appendChild(title);
     nav.appendChild(meta);
     nav.appendChild(actions);
+    nav.appendChild(closeRow);
     nav.appendChild(list);
     nav.appendChild(foot);
 
-    document.body.insertBefore(nav, document.body.firstChild);
+    // Events
+    fab.addEventListener("click", () => openNav(nav, backdrop));
+    backdrop.addEventListener("click", () => closeNav(nav, backdrop));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeNav(nav, backdrop);
+    });
+
+    document.body.appendChild(backdrop);
+    document.body.appendChild(nav);
+    document.body.appendChild(fab);
+
+    // Optional: auto-open on index page (nice for first impression)
+    if (current === "index.html" || current === "") {
+      openNav(nav, backdrop);
+    }
   }
 
   fetch(MANIFEST, { cache: "no-store" })
@@ -286,13 +348,13 @@ SIDEBAR_JS = r"""
 
 def inject_sidebar(html: str) -> str:
     """
-    Inject CSS + JS that renders a fixed left sidebar with links from outputs/manifest.json.
-    This avoids needing the model to generate sidebar links itself.
+    Inject CSS + JS that renders an OVERLAY sidebar with links from outputs/manifest.json.
+    Overlay avoids squeezing dashboards that already have their own left nav.
     """
     html = ensure_html_document(html, title="Predictive CX Dashboard — Concept (POC)")
 
     # If we already injected once, avoid duplicates
-    if "Auto Dashboard Sidebar (injected)" in html:
+    if "Auto Dashboard Sidebar (injected" in html:
         return html
 
     # Insert CSS near </head>
@@ -344,7 +406,7 @@ def write_manifest(outputs_dir: Path) -> Path:
 
 def write_index(outputs_dir: Path) -> Path:
     """
-    Simple launcher page that also uses the same manifest.
+    Simple launcher page that uses the same overlay sidebar.
     """
     index_html = f"""<!doctype html>
 <html lang="en">
@@ -358,7 +420,7 @@ def write_index(outputs_dir: Path) -> Path:
   <main style="padding:24px;">
     <h1 style="margin:0 0 10px; font-family:system-ui,Segoe UI,Roboto,Arial;">Predictive CX Dashboards</h1>
     <p style="margin:0; color:rgba(0,0,0,0.65); font-family:system-ui,Segoe UI,Roboto,Arial;">
-      Pick a dashboard from the left. All outputs are sample/POC.
+      Open the dashboard drawer (bottom-left) to switch views. All outputs are sample/POC.
     </p>
   </main>
 
@@ -433,9 +495,29 @@ def pick_prompt_source(base_prompt: str) -> Tuple[str, str]:
     print("Invalid choice. Using default (base prompt).")
     return base_prompt, "base_prompt"
 
+def reinject_existing_outputs() -> None:
+    outputs_dir = Path.cwd() / "outputs"
+    if not outputs_dir.exists():
+        print("No outputs/ folder found. Nothing to update.")
+        return
+
+    updated = 0
+    for p in outputs_dir.glob("predictive_cx_dashboard__*.html"):
+        html = p.read_text(encoding="utf-8")
+        html = inject_sidebar(html)  # uses the NEW overlay injection
+        p.write_text(html, encoding="utf-8")
+        updated += 1
+
+    refresh_gallery(outputs_dir)
+    print(f"Re-injected sidebar into {updated} dashboard(s).")
+
 
 def main():
     load_dotenv()
+
+    if os.getenv("REINJECT_ONLY", "0") == "1":
+        reinject_existing_outputs()
+        return
 
     # Validate key exists
     require_env("OPENAI_API_KEY")

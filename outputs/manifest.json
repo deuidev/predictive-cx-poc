@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-02-10T09:18:51",
+  "generated_at": "2026-02-10T09:51:23",
   "items": [
     {
       "file": "predictive_cx_dashboard__journey_analysis.html",
       "label": "predictive cx dashboard \u2014 journey analysis",
-      "updated": "2026-02-10T09:18:51"
+      "updated": "2026-02-10T09:51:23"
     },
     {
       "file": "predictive_cx_dashboard__executive_overview.html",
       "label": "predictive cx dashboard \u2014 executive overview",
-      "updated": "2026-02-10T09:17:31"
+      "updated": "2026-02-10T09:51:23"
     },
     {
       "file": "predictive_cx_dashboard__design_deep_dive.html",
       "label": "predictive cx dashboard \u2014 design deep dive",
-      "updated": "2026-02-10T09:15:35"
+      "updated": "2026-02-10T09:51:23"
     },
     {
       "file": "predictive_cx_dashboard__base_prompt.html",
       "label": "predictive cx dashboard \u2014 base prompt",
-      "updated": "2026-02-10T09:13:54"
+      "updated": "2026-02-10T09:51:23"
     }
   ]
 }
